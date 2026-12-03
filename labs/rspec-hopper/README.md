@@ -1,0 +1,73 @@
+# RSpec Hopper lab
+
+Related: #4 and #5. This is a synthetic workload independent of the GitWO CLI. It pins Hopper's upstream commit `6c00c5c770c32c9a48eab2d3373bf04271532e98` (source version 0.3.0); the package registry release and full dependency lock have not been verified. See the [upstream README](https://github.com/prsimp/rspec-hopper/blob/6c00c5c770c32c9a48eab2d3373bf04271532e98/README.md).
+
+## Native control
+
+From the repository root, with Ruby 3.3 and a dedicated local Redis instance reachable at your chosen URL:
+
+```sh
+cd labs/rspec-hopper
+bundle install
+bundle exec rspec spec
+export HOPPER_REDIS_URL=redis://127.0.0.1:16379/0
+export HOPPER_BUILD_ID="$(uuidgen)"
+export HOPPER_WORKER_ID=native
+bundle exec rspec-hopper work --unit example --processes 4 --report-on-exit -- spec
+```
+
+The Redis URL is an example; start a dedicated Redis server at that address first (e.g. a local container with a loopback-only published port). Do not use an application Redis. The default per-process boot mode avoids shared-boot assumptions. Use a new build ID on every run. Expected: 16 passing examples and exit 0. Check the aggregate verdict, not individual workers' output.
+
+## ACT matrix control
+
+Run from the repository root after completing the basic [ACT smoke test](../../docs/ideas/local-ci-spike.md). Install ACT, start Docker, and pre-pull a compatible runner image as described there. The following creates a dedicated disposable network and Redis container; no published ports are necessary.
+
+```sh
+export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
+LAB_ID="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+NETWORK="gitwo-hopper-$LAB_ID"
+REDIS_CONTAINER="gitwo-hopper-redis-$LAB_ID"
+
+docker network create "$NETWORK"
+docker run -d --name "$REDIS_CONTAINER" --network "$NETWORK" --network-alias hopper-redis redis:7-alpine
+docker exec "$REDIS_CONTAINER" redis-cli ping
+```
+
+Proceed only when Redis returns PONG. Run positive and negative controls against the same isolated service using distinct build IDs:
+
+```sh
+run_hopper() {
+  act workflow_dispatch \
+    -W .github/workflows/hopper-spike.yml \
+    --network "$NETWORK" \
+    --container-architecture linux/amd64 \
+    --container-daemon-socket - \
+    --pull=false \
+    --env HOPPER_BUILD_ID="$(uuidgen)" \
+    --env HOPPER_REDIS_URL=redis://hopper-redis:6379/0 \
+    --input "inject_failure=$1" \
+    -P ubuntu-latest=catthehacker/ubuntu:act-latest
+}
+run_hopper false
+echo "Positive exit: $?"
+run_hopper true
+echo "Negative exit: $?"
+```
+
+Expected positive result: matrix completes; JSON summary has 16 total examples, 16 finalized units, passed verdict, no failures, exit 0. Expected negative result: one permanent failing unit, 16 finalized units, failed verdict, report exit 1 and ACT nonzero. A setup error, missing report or timeout is not a successful negative control. Worker exit 0 alone is not evidence that tests passed. Also verify that more than one worker actually executed units; four started containers do not prove distribution.
+
+The workflow requires explicit shared Redis and build ID environment variables; it is intended for ACT, not GitHub-hosted execution without additional infrastructure. Ruby setup action compatibility must be verified. The AMD64 runner is only an initial compatibility option; benchmark native ARM64 separately. Capture versions, image digests and the resolved Gemfile.lock for reproducible measurements.
+
+After ACT has stopped, remove only the resources created above:
+
+```sh
+docker rm -f "$REDIS_CONTAINER"
+docker network rm "$NETWORK"
+```
+
+## Acceptance
+
+- Positive and negative controls: pending.
+- Matrix distribution and authoritative report: pending.
+- Worker crash, Redis interruption, flaky retry and timing benchmarks: future experiments.
+- No GitWO production changes or integration claims.
