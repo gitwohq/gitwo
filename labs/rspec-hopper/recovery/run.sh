@@ -41,9 +41,18 @@ bundle exec rspec-hopper report --min-examples 1 --timeout 30 --summary-out "$sc
 cat "$scratch/recovered.json"
 ruby -rjson -e 's=JSON.parse(File.read(ARGV[0])); abort "Recovery not proven" unless s.fetch("verdict") == "passed" && s.fetch("finalized_count") == 1 && s.fetch("reclaim_counts").values.sum == 1 && s.fetch("retry_counts").values.sum == 0' "$scratch/recovered.json"
 
+# Retry exactly once in a separate build; cross-worker retry is a later control.
+export RECOVERY_MODE=flaky
+export RECOVERY_MARKER="$scratch/flaky"
+export HOPPER_BUILD_ID="$(cat /proc/sys/kernel/random/uuid)"
+HOPPER_WORKER_ID=survivor timeout 45s bundle exec rspec-hopper work --unit example --max-requeues 1 --requeue-tolerance 1 -- recovery
+bundle exec rspec-hopper report --min-examples 1 --timeout 30 --summary-out "$scratch/retry.json"
+cat "$scratch/retry.json"
+ruby -rjson -e 's=JSON.parse(File.read(ARGV[0])); abort "Retry not proven" unless s.fetch("verdict") == "passed" && s.fetch("finalized_count") == 1 && s.fetch("retry_counts").values.sum == 1 && s.fetch("reclaim_counts").values.sum == 0' "$scratch/retry.json"
+
 # A missing build has no manifest and cannot be mistaken for an empty passing suite.
 export HOPPER_BUILD_ID="$(cat /proc/sys/kernel/random/uuid)"
 status=0
 bundle exec rspec-hopper report --init-timeout 2 --timeout 5 --summary-out "$scratch/missing.json" || status=$?
 test "$status" -eq 2
-echo "Crash recovery, incomplete build and missing build controls passed"
+echo "Crash recovery, incomplete build, retry and missing build controls passed"
