@@ -70,3 +70,19 @@ jobs:
         env:
           HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
         run: bash recovery/run.sh
+      - name: Verify Redis outage cannot produce a green report
+        env:
+          HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+          REDIS_CONTAINER_ID: ${{ job.services.redis.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export HOPPER_BUILD_ID="$(ruby -rjson -e 'puts JSON.parse(File.read("summary-false.json")).fetch("build_id")')"
+          # Stop only the disposable Redis service owned by this job.
+          test -n "$REDIS_CONTAINER_ID"
+          docker stop "$REDIS_CONTAINER_ID"
+          status=0
+          timeout 30s bundle exec rspec-hopper report --init-timeout 5 --timeout 10 --summary-out outage.json || status=$?
+          test "$status" -eq 2
+          cat outage.json
+          ruby -rjson -e 's=JSON.parse(File.read(ARGV[0])); abort "Expected unreachable verdict" unless s.fetch("verdict") == "unreachable" && s.fetch("exit_code") == 2' outage.json
