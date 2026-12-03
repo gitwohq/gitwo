@@ -1,0 +1,171 @@
+{
+  "source_run_id": 47230799984,
+  "source_job_id": 144697055170,
+  "source_commit": "0f9e5bbb61407a0ea9d98656a5830ac14b01829e",
+  "workload": "64 synthetic wait-bound examples",
+  "repetitions": 3,
+  "ruby": "ruby 3.3.14 (2026-11-19 revision f4c37f481b) [x86_64-linux]",
+  "platform": "x86_64-linux",
+  "cpu_count": 4,
+  "runner_os": "Linux",
+  "runner_arch": "X64",
+  "samples": [
+    {
+      "workers": 0,
+      "execution_seconds": 6.560004588999988,
+      "report_seconds": null,
+      "total_seconds": 6.560004588999988,
+      "round": 1
+    },
+    {
+      "workers": 1,
+      "execution_seconds": 6.687380757,
+      "report_seconds": 0.2036857950000126,
+      "total_seconds": 6.891066552000012,
+      "round": 1
+    },
+    {
+      "workers": 2,
+      "execution_seconds": 4.44950071800001,
+      "report_seconds": 0.18231022500000904,
+      "total_seconds": 4.631810943000019,
+      "round": 1
+    },
+    {
+      "workers": 4,
+      "execution_seconds": 2.9367735440000047,
+      "report_seconds": 0.1790147640000015,
+      "total_seconds": 3.115788308000006,
+      "round": 1
+    },
+    {
+      "workers": 8,
+      "execution_seconds": 2.235137211999998,
+      "report_seconds": 0.18389044200000626,
+      "total_seconds": 2.419027654000004,
+      "round": 1
+    },
+    {
+      "workers": 1,
+      "execution_seconds": 6.691182155999996,
+      "report_seconds": 0.19245908099999554,
+      "total_seconds": 6.883641236999992,
+      "round": 2
+    },
+    {
+      "workers": 2,
+      "execution_seconds": 4.504352714000007,
+      "report_seconds": 0.18026093499999263,
+      "total_seconds": 4.684613648999999,
+      "round": 2
+    },
+    {
+      "workers": 4,
+      "execution_seconds": 3.0350514860000004,
+      "report_seconds": 0.17957859700000256,
+      "total_seconds": 3.214630083000003,
+      "round": 2
+    },
+    {
+      "workers": 8,
+      "execution_seconds": 2.231283047000005,
+      "report_seconds": 0.17979011500000297,
+      "total_seconds": 2.411073162000008,
+      "round": 2
+    },
+    {
+      "workers": 0,
+      "execution_seconds": 6.562270616999996,
+      "report_seconds": null,
+      "total_seconds": 6.562270616999996,
+      "round": 2
+    },
+    {
+      "workers": 2,
+      "execution_seconds": 4.405957979000021,
+      "report_seconds": 0.1911592550000023,
+      "total_seconds": 4.597117234000024,
+      "round": 3
+    },
+    {
+      "workers": 4,
+      "execution_seconds": 3.1256528290000176,
+      "report_seconds": 0.19436045800000556,
+      "total_seconds": 3.320013287000023,
+      "round": 3
+    },
+    {
+      "workers": 8,
+      "execution_seconds": 2.2209162970000023,
+      "report_seconds": 0.18662193299999785,
+      "total_seconds": 2.40753823,
+      "round": 3
+    },
+    {
+      "workers": 0,
+      "execution_seconds": 6.568183314999999,
+      "report_seconds": null,
+      "total_seconds": 6.568183314999999,
+      "round": 3
+    },
+    {
+      "workers": 1,
+      "execution_seconds": 6.681961454999993,
+      "report_seconds": 0.17926254200000358,
+      "total_seconds": 6.861223996999996,
+      "round": 3
+    }
+  ],
+  "results": [
+    {
+      "mode": "plain_rspec",
+      "workers": 1,
+      "median_execution_seconds": 6.562270616999996,
+      "median_report_seconds": null,
+      "median_total_seconds": 6.562270616999996,
+      "min_total_seconds": 6.560004588999988,
+      "max_total_seconds": 6.568183314999999,
+      "speedup_vs_plain_rspec": 1
+    },
+    {
+      "mode": "hopper",
+      "workers": 1,
+      "median_execution_seconds": 6.687380757,
+      "median_report_seconds": 0.19245908099999554,
+      "median_total_seconds": 6.883641236999992,
+      "min_total_seconds": 6.861223996999996,
+      "max_total_seconds": 6.891066552000012,
+      "speedup_vs_plain_rspec": 0.9533138626875832
+    },
+    {
+      "mode": "hopper",
+      "workers": 2,
+      "median_execution_seconds": 4.44950071800001,
+      "median_report_seconds": 0.18231022500000904,
+      "median_total_seconds": 4.631810943000019,
+      "min_total_seconds": 4.597117234000024,
+      "max_total_seconds": 4.684613648999999,
+      "speedup_vs_plain_rspec": 1.416782916607909
+    },
+    {
+      "mode": "hopper",
+      "workers": 4,
+      "median_execution_seconds": 3.0350514860000004,
+      "median_report_seconds": 0.17957859700000256,
+      "median_total_seconds": 3.214630083000003,
+      "min_total_seconds": 3.115788308000006,
+      "max_total_seconds": 3.320013287000023,
+      "speedup_vs_plain_rspec": 2.041376596238364
+    },
+    {
+      "mode": "hopper",
+      "workers": 8,
+      "median_execution_seconds": 2.231283047000005,
+      "median_report_seconds": 0.18389044200000626,
+      "median_total_seconds": 2.411073162000008,
+      "min_total_seconds": 2.40753823,
+      "max_total_seconds": 2.419027654000004,
+      "speedup_vs_plain_rspec": 2.7217218956377622
+    }
+  ]
+}
