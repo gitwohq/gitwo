@@ -78,4 +78,16 @@ docker network rm "$NETWORK"
 
 [Run 9](https://github.com/gitwohq/gitwo/actions/runs/47230229726) additionally confirmed worker SIGKILL, incomplete build exit 3, successful reclaim (one reclaim and zero retries), successful same-worker transient retry (one retry and zero reclaims), and missing build exit 2. These are Linux hosted runner results, not ACT/macOS results or performance benchmarks.
 
-A final hosted step now stops the disposable Redis service and asks for a fresh report on a previously passing build. Expected: unreachable verdict and exit 2. This is a reporter outage control, not a mid-execution Redis recovery experiment; validation pending.
+A final hosted step now stops the disposable Redis service and asks for a fresh report on a previously passing build. Expected: unreachable verdict and exit 2. This is a reporter outage control, not a mid-execution Redis recovery experiment. [Run 11](https://github.com/gitwohq/gitwo/actions/runs/47230447915) passed this control.
+
+## Scaling benchmark
+
+Run from this lab directory with installed dependencies and a dedicated reachable Redis service:
+
+```sh
+BENCHMARK_REPEATS=3 bundle exec ruby benchmark/run.rb
+```
+
+The benchmark compares serial RSpec with Hopper using 1, 2, 4 and 8 processes on the same machine. Each runs the same 64 examples with deterministic wait durations (6.4 seconds of nominal serial sleep), a fixed RSpec seed, and a fresh Hopper build ID. One warmup per configuration is excluded; three measured rounds rotate configuration order. Every sample must pass correctness checks. The script records execution and separate report wall times, median total time, min/max and speedup over plain RSpec, plus raw samples and basic runner metadata in `benchmark-results.json`. The hosted workflow uploads the JSON before the Redis outage control.
+
+This is a synthetic wait-bound workload, not a CPU-bound, Rails, ACT or multi-machine benchmark. The comparison includes Ruby process startup, scheduling and report overhead, but excludes dependency installation and Redis startup. One-process Hopper versus plain RSpec gives an end-to-end overhead comparison, not an isolated Redis latency measurement. No CPU or memory metrics yet. Benchmark values are observational, not CI performance gates. Actual results pending.
