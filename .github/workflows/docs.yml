@@ -1,12 +1,51 @@
 name: Docs
 on:
   push:
-    paths: ["docs/**", "scripts/sync-readmes.mjs"]
+    paths: ["docs/**", "scripts/sync-readmes.mjs", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "scripts/sync-readmes.mjs"]
+    paths: ["docs/**", "scripts/sync-readmes.mjs", ".github/workflows/docs.yml"]
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: cd docs && npm ci && npm run build
+        with:
+          persist-credentials: false
+      - name: Validate documentation sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f docs/package.json || -f docs/package-lock.json || -f docs/npm-shrinkwrap.json ]]; then
+            test -f docs/package.json
+            if [[ ! -f docs/package-lock.json && ! -f docs/npm-shrinkwrap.json ]]; then
+              echo "Documentation npm project requires a committed lockfile"
+              exit 1
+            fi
+            cd docs
+            npm ci
+            npm run build
+          else
+            echo "No npm documentation project; validating tracked Markdown sources instead"
+            python3 - <<'PY'
+          import pathlib
+          import re
+          import subprocess
+
+          files = subprocess.check_output(["git", "ls-files", "-z", "--", "docs"]).decode("utf-8").split("\0")
+          count = 0
+          for name in files:
+              if not name or pathlib.Path(name).suffix.lower() not in (".md", ".mdx"):
+                  continue
+              source = pathlib.Path(name).read_text(encoding="utf-8")
+              if not source.strip():
+                  raise SystemExit(f"Empty documentation: {name}")
+              if re.search(r"^(?:<{7}(?: |$)|>{7}(?: |$)|\|{7}(?: |$))", source, re.MULTILINE):
+                  raise SystemExit(f"Possible unresolved conflict marker: {name}")
+              count += 1
+          print(f"Validated {count} tracked Markdown sources (UTF-8, nonempty, no conflict markers)")
+          PY
+          fi
