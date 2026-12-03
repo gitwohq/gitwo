@@ -25,7 +25,6 @@ jobs:
           --health-timeout 3s
           --health-retries 15
     env:
-      HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
       HOPPER_WORKER_ID: hosted
     defaults:
       run:
@@ -42,6 +41,8 @@ jobs:
       - name: Baseline RSpec
         run: bundle exec rspec spec
       - name: Verify positive and negative controls
+        env:
+        HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
         shell: bash
         run: |
           set -euo pipefail
