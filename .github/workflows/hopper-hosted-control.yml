@@ -1,0 +1,66 @@
+name: Hopper hosted controls
+on:
+  pull_request:
+    paths:
+      - 'labs/rspec-hopper/**'
+      - '.github/workflows/hopper-hosted-control.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+      HOPPER_WORKER_ID: hosted
+    defaults:
+      run:
+        working-directory: labs/rspec-hopper
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install fixture dependencies
+        run: bundle install
+      - name: Baseline RSpec
+        run: bundle exec rspec spec
+      - name: Verify positive and negative controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in false true; do
+            export INJECT_FAILURE="$mode"
+            export HOPPER_BUILD_ID="$(cat /proc/sys/kernel/random/uuid)"
+            bundle exec rspec-hopper work --unit example --processes 4 --init-timeout 90 -- spec
+            status=0
+            bundle exec rspec-hopper report --min-examples 16 --timeout 90 --init-timeout 30 --inactive-timeout 30 --summary-out "summary-$mode.json" --failed-out "failed-$mode.txt" || status=$?
+            cat "summary-$mode.json"
+            ruby -rjson -e '
+              summary = JSON.parse(File.read(ARGV[0]))
+              negative = ARGV[1] == "true"
+              expected_status = negative ? 1 : 0
+              expected_verdict = negative ? "failed" : "passed"
+              expected_failures = negative ? 1 : 0
+              abort "Unexpected process status" unless ARGV[2].to_i == expected_status
+              abort "Unexpected verdict" unless summary.fetch("verdict") == expected_verdict
+              abort "Wrong example count" unless summary.fetch("total_examples") == 16
+              abort "Wrong finalized count" unless summary.fetch("finalized_count") == 16
+              abort "Wrong failure count" unless summary.fetch("failed").size == expected_failures
+            ' "summary-$mode.json" "$mode" "$status"
+          done
