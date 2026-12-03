@@ -1,0 +1,4 @@
+source "https://rubygems.org"
+
+gem "rspec", "~> 3.13"
+gem "rspec-hopper", git: "https://github.com/prsimp/rspec-hopper.git", ref: "6c00c5c770c32c9a48eab2d3373bf04271532e98"
