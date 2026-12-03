@@ -1,6 +1,7 @@
 name: Hopper hosted controls
 on:
-  pull_request:
+  push:
+    branches: [spike/local-ci-act]
     paths:
       - 'labs/rspec-hopper/**'
       - '.github/workflows/hopper-hosted-control.yml'
