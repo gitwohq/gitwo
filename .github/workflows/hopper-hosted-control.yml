@@ -74,12 +74,14 @@ jobs:
         env:
           HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
           BENCHMARK_REPEATS: "3"
-        run: bundle exec ruby benchmark/run.rb
+        run: |
+          BENCHMARK_WORKLOAD=wait bundle exec ruby benchmark/run.rb
+          BENCHMARK_WORKLOAD=cpu bundle exec ruby benchmark/run.rb
       - name: Upload benchmark measurements
         uses: actions/upload-artifact@v4
         with:
           name: hopper-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
-          path: labs/rspec-hopper/benchmark-results.json
+          path: labs/rspec-hopper/benchmark-results-*.json
           if-no-files-found: error
       - name: Verify Redis outage cannot produce a green report
         env:
