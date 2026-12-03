@@ -1,0 +1,56 @@
+name: Local CI spike
+
+on:
+  workflow_dispatch:
+    inputs:
+      inject_failure:
+        description: Intentionally fail worker 2
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        worker: [1, 2, 3, 4]
+    env:
+      WORKER_ID: ${{ matrix.worker }}
+      INJECT_FAILURE: ${{ inputs.inject_failure }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate workspace and worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f README.md
+          printf 'worker=%s host=%s arch=%s\n' "$WORKER_ID" "$(hostname)" "$(uname -m)"
+          sleep 2
+          if [[ "$INJECT_FAILURE" == "true" && "$WORKER_ID" == "2" ]]; then
+            echo "Intentional failure in worker 2"
+            exit 1
+          fi
+          echo "Worker $WORKER_ID completed"
+
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: smoke
+    if: ${{ always() }}
+    env:
+      MATRIX_RESULT: ${{ needs.smoke.result }}
+    steps:
+      - name: Require a successful matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'matrix result: %s\n' "$MATRIX_RESULT"
+          test "$MATRIX_RESULT" = success
