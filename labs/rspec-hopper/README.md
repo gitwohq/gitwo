@@ -88,6 +88,35 @@ Run from this lab directory with installed dependencies and a dedicated reachabl
 BENCHMARK_REPEATS=3 bundle exec ruby benchmark/run.rb
 ```
 
-The benchmark compares serial RSpec with Hopper using 1, 2, 4 and 8 processes on the same machine. Each runs the same 64 examples with deterministic wait durations (6.4 seconds of nominal serial sleep), a fixed RSpec seed, and a fresh Hopper build ID. One warmup per configuration is excluded; three measured rounds rotate configuration order. Every sample must pass correctness checks. The script records execution and separate report wall times, median total time, min/max and speedup over plain RSpec, plus raw samples and basic runner metadata in `benchmark-results.json`. The hosted workflow uploads the JSON before the Redis outage control.
+The benchmark compares serial RSpec with Hopper using 1, 2, 4 and 8 processes on the same machine. Each runs the same 64 examples with deterministic wait durations (6.4 seconds of nominal serial sleep), a fixed RSpec seed, and a fresh Hopper build ID. One warmup per configuration is excluded; three measured rounds rotate configuration order. Every sample must pass correctness checks. The script records execution and separate report wall times, median total time, min/max and speedup over plain RSpec, plus raw samples and basic runner metadata in `benchmark-results-wait.json` or `benchmark-results-cpu.json`. The hosted workflow uploads the JSON before the Redis outage control.
 
-This is a synthetic wait-bound workload, not a CPU-bound, Rails, ACT or multi-machine benchmark. The comparison includes Ruby process startup, scheduling and report overhead, but excludes dependency installation and Redis startup. One-process Hopper versus plain RSpec gives an end-to-end overhead comparison, not an isolated Redis latency measurement. No CPU or memory metrics yet. Benchmark values are observational, not CI performance gates. Actual results pending.
+This is a synthetic wait-bound workload, not a CPU-bound, Rails, ACT or multi-machine benchmark. The comparison includes Ruby process startup, scheduling and report overhead, but excludes dependency installation and Redis startup. One-process Hopper versus plain RSpec gives an end-to-end overhead comparison, not an isolated Redis latency measurement. No CPU or memory metrics yet. Benchmark values are observational, not CI performance gates. Verified results are recorded below.
+
+
+## Benchmark findings
+
+Sources: [hosted run 15](https://github.com/gitwohq/gitwo/actions/runs/47230799984), [hosted run 18](https://github.com/gitwohq/gitwo/actions/runs/47230992840), [comparison run 1](https://github.com/gitwohq/gitwo/actions/runs/47231331481). Raw measured samples and source run metadata are retained in [results/](results/).
+
+Run 18 (Ruby 3.3.14, Linux x86_64, 4 reported logical CPUs, 3 measured repetitions per case):
+
+| Mode | Wait-bound median total (s) | CPU-bound median total (s) |
+| --- | ---: | ---: |
+| Plain RSpec | 6.650 | 2.745 |
+| Hopper 1 | 7.098 | 3.247 |
+| Hopper 2 | 4.820 | 3.276 |
+| Hopper 4 | 3.564 | 2.728 |
+| Hopper 8 | 2.680 | 2.715 |
+
+The CPU workload performs 64 million simple Ruby loop iterations across 64 examples. The wait workload sleeps a nominal 6.4 seconds in series. Hopper speeds up the wait workload, but the CPU workload shows no meaningful end-to-end speedup in this environment. Do not infer the reason from logical CPU count alone; cgroup limits, CPU utilization and process startup costs need measurement.
+
+Comparison run 1 uses a different synthetic fixture: 16 equal-sized files with skewed durations, 64 examples, no historical runtime data. Plain RSpec median: 6.668 s.
+
+| Workers | parallel_tests filesize (s) | Hopper file (s) | Hopper example (s) |
+| --- | ---: | ---: | ---: |
+| 2 | 5.438 | 5.194 | 5.243 |
+| 4 | 5.104 | 3.375 | 3.420 |
+| 8 | 3.195 | 2.951 | 2.619 |
+
+Hopper file mode saves 33.9% versus filesize grouping at four workers; example mode saves 18.0% at eight. These are observations for this particular deliberately skewed workload, not general claims against parallel_tests. Historical runtime grouping remains untested. File versus example granularity has different context-hook semantics and overhead. All comparisons exclude dependency and Redis startup, and use independent hosted runs rather than a controlled local Mac.
+
+Next: profile aggregate process CPU time and memory, record effective CPU quotas, compare runtime-based static grouping, and validate the ACT matrix on macOS. Do not select a default worker count or runner for GitWO based on these results alone.
