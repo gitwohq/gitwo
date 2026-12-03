@@ -1,0 +1,45 @@
+name: Hopper vs parallel_tests
+on:
+  push:
+    branches: [spike/local-ci-act]
+    paths:
+      - 'labs/rspec-hopper/comparison/**'
+      - '.github/workflows/hopper-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: [6379/tcp]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: labs/rspec-hopper/comparison
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          working-directory: labs/rspec-hopper/comparison
+      - run: bundle install
+      - name: Compare schedulers
+        env:
+          HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+          BENCHMARK_REPEATS: "3"
+        run: bundle exec ruby run.rb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hopper-comparison-${{ github.run_id }}-${{ github.run_attempt }}
+          path: labs/rspec-hopper/comparison/comparison-results.json
+          if-no-files-found: error
