@@ -11,6 +11,9 @@ CASES = [0, 1, 2, 4, 8].freeze
 REPEATS = Integer(ENV.fetch("BENCHMARK_REPEATS", "3"))
 abort "BENCHMARK_REPEATS must be between 1 and 10" unless (1..10).cover?(REPEATS)
 ENV.fetch("HOPPER_REDIS_URL")
+WORKLOAD = ENV.fetch("BENCHMARK_WORKLOAD", "wait")
+abort "Unsupported workload" unless %w[wait cpu].include?(WORKLOAD)
+ENV["BENCHMARK_WORKLOAD"] = WORKLOAD
 
 def measure(*argv, env: {})
   start = Process.clock_gettime(CLOCK)
@@ -70,7 +73,7 @@ results = CASES.map do |workers|
   }
 end
 result = {
-  workload: "64 synthetic wait-bound examples",
+  workload: "64 synthetic #{WORKLOAD}-bound examples",
   repetitions: REPEATS,
   ruby: RUBY_DESCRIPTION,
   platform: RUBY_PLATFORM,
@@ -80,5 +83,5 @@ result = {
   samples: samples,
   results: results
 }
-File.write("benchmark-results.json", JSON.pretty_generate(result) + "\n")
+File.write("benchmark-results-#{WORKLOAD}.json", JSON.pretty_generate(result) + "\n")
 puts JSON.pretty_generate(result)
