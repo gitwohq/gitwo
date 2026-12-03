@@ -4,11 +4,12 @@ require "json"
 require "securerandom"
 require "tmpdir"
 require "etc"
+require "rbconfig"
 
 REPEATS = Integer(ENV.fetch("BENCHMARK_REPEATS", "3"))
 abort "Expected 1-10 repetitions" unless (1..10).cover?(REPEATS)
 ENV.fetch("HOPPER_REDIS_URL")
-CASES = [["plain", 1]] + [2, 4, 8].flat_map { |n| %w[parallel_filesize hopper_file hopper_example].map { |mode| [mode, n] } }
+CASES = [["plain", 1]] + [2, 4, 8].flat_map { |n| %w[parallel_filesize parallel_runtime hopper_file hopper_example].map { |mode| [mode, n] } }
 
 def measure(*args, env: {})
   start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -27,17 +28,20 @@ def validate_rspec(paths, workers)
   abort "Expected 64 unique passing examples" unless examples.size == 64 && examples.map { |ex| ex.fetch("id") }.uniq.size == 64 && examples.all? { |ex| ex.fetch("status") == "passed" }
 end
 
-def sample(mode, workers, specs, out)
+def sample(mode, workers, specs, out, runtime_log)
   Dir.mktmpdir("sample-", out) do |dir|
     if mode == "plain"
       report = File.join(dir, "plain.json")
       execution = measure("bundle", "exec", "rspec", "--seed", "1234", "--format", "json", "--out", report, specs)
       validate_rspec([report], 1)
       reporting = 0.0
-    elsif mode == "parallel_filesize"
+    elsif %w[parallel_filesize parallel_runtime].include?(mode)
       # parallel_tests replaces this literal with the individual process number.
       pattern = File.join(dir, 'worker-$TEST_ENV_NUMBER.json')
-      execution = measure("bundle", "exec", "parallel_rspec", "-n", workers.to_s, "--group-by", "filesize", "--test-options", "--seed 1234 --format json --out #{pattern}", specs)
+      grouping = mode.delete_prefix("parallel_")
+      args = ["bundle", "exec", "parallel_rspec", "-n", workers.to_s, "--group-by", grouping]
+      args += ["--runtime-log", runtime_log, "--allowed-missing", "0"] if grouping == "runtime"
+      execution = measure(*args, "--test-options", "--seed 1234 --format json --out #{pattern}", specs)
       validate_rspec(Dir.glob(File.join(dir, "worker-*.json")), workers)
       reporting = 0.0
     else
@@ -61,6 +65,7 @@ def median(values)
 end
 
 samples = []
+calibration_data = nil
 Dir.mktmpdir("gitwo-comparison-") do |root|
   # Equal-sized files with unequal durations; 64 examples, 6.4 seconds nominal wait.
   specs = File.join(root, "spec")
@@ -83,10 +88,23 @@ Dir.mktmpdir("gitwo-comparison-") do |root|
   max_size = paths.map { |p| File.size(p) }.max
   paths.each { |p| File.open(p, "a") { |f| f.write(" " * (max_size - File.size(p))) } }
 
-  CASES.each { |mode, n| sample(mode, n, specs, root) }
+  # Record historical file runtimes once, outside the timed samples.
+  runtime_log = File.join(root, "runtime.log")
+  calibration = File.join(root, "calibration.json")
+  calibration_seconds = measure("bundle", "exec", "rspec", "--seed", "1234",
+    "--require", "parallel_tests/rspec/runtime_logger",
+    "--format", "ParallelTests::RSpec::RuntimeLogger", "--out", runtime_log,
+    "--format", "json", "--out", calibration, specs, env: { "TEST_ENV_NUMBER" => "" })
+  validate_rspec([calibration], 1)
+  recorded = File.readlines(runtime_log, chomp: true).map { |line| line.rpartition(":") }
+  abort "Calibration must cover all 16 files" unless recorded.size == 16 && recorded.map { |file, _, _| File.expand_path(file) }.sort == paths.sort && recorded.all? { |_, _, seconds| Float(seconds) > 0 }
+  # Normalize keys to the exact absolute paths passed to parallel_rspec.
+  File.write(runtime_log, recorded.map { |file, _, seconds| "#{File.expand_path(file)}:#{seconds}\n" }.join)
+  calibration_data = { elapsed_seconds: calibration_seconds, file_timings: recorded.map { |file, _, seconds| [File.basename(file), Float(seconds)] }.to_h }
+  CASES.each { |mode, n| sample(mode, n, specs, root, runtime_log) }
   REPEATS.times do |round|
     CASES.rotate(round).each do |mode, n|
-      samples << sample(mode, n, specs, root).merge(round: round + 1)
+      samples << sample(mode, n, specs, root, runtime_log).merge(round: round + 1)
     end
   end
 end
@@ -97,6 +115,6 @@ results = CASES.map do |mode, workers|
   total = median(group.map { |s| s[:total_seconds] })
   { mode: mode, workers: workers, median_total_seconds: total, min_total_seconds: group.map { |s| s[:total_seconds] }.min, max_total_seconds: group.map { |s| s[:total_seconds] }.max, speedup_vs_plain: baseline / total }
 end
-data = { workload: "64 wait-bound examples across 16 equal-size files with skewed durations", repetitions: REPEATS, ruby: RUBY_DESCRIPTION, cpu_count: Etc.nprocessors, samples: samples, results: results }
+data = { workload: "64 wait-bound examples across 16 equal-size files with skewed durations", repetitions: REPEATS, ruby: RUBY_DESCRIPTION, cpu_count: Etc.nprocessors, calibration: calibration_data, samples: samples, results: results }
 File.write("comparison-results.json", JSON.pretty_generate(data) + "\n")
 puts JSON.pretty_generate(data)
