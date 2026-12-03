@@ -66,3 +66,7 @@ jobs:
               abort "Wrong failure count" unless summary.fetch("failed").size == expected_failures
             ' "summary-$mode.json" "$mode" "$status"
           done
+      - name: Verify crash recovery and retry accounting
+        env:
+          HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+        run: bash recovery/run.sh
