@@ -11,8 +11,10 @@ RSpec.describe "Recovery control" do
         raise "Victim was not terminated"
       end
     when "flaky"
-      if worker == "victim"
-        raise "Synthetic transient failure on victim"
+      marker = ENV.fetch("RECOVERY_MARKER")
+      unless File.exist?(marker)
+        File.write(marker, "first attempt failed")
+        raise "Synthetic transient failure on first attempt"
       end
     else
       raise "Unknown recovery mode"
