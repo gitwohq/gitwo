@@ -1,0 +1,73 @@
+name: Hopper local matrix spike
+
+on:
+  workflow_dispatch:
+    inputs:
+      inject_failure:
+        description: Fail one synthetic example
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        worker: [1, 2, 3, 4]
+    env:
+      HOPPER_WORKER_ID: ${{ matrix.worker }}
+      INJECT_FAILURE: ${{ inputs.inject_failure }}
+    defaults:
+      run:
+        working-directory: labs/rspec-hopper
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install fixture dependencies
+        run: bundle install
+      - name: Execute assigned examples
+        run: |
+          set -euo pipefail
+          : "${HOPPER_BUILD_ID:?Pass a unique shared build ID}"
+          : "${HOPPER_REDIS_URL:?Pass a shared Redis URL}"
+          bundle exec rspec-hopper work --unit example --init-timeout 90 -- spec
+
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: worker
+    if: ${{ always() }}
+    env:
+      MATRIX_RESULT: ${{ needs.worker.result }}
+    defaults:
+      run:
+        working-directory: labs/rspec-hopper
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install fixture dependencies
+        run: bundle install
+      - name: Verify aggregate verdict
+        run: |
+          set -euo pipefail
+          : "${HOPPER_BUILD_ID:?Pass a unique shared build ID}"
+          : "${HOPPER_REDIS_URL:?Pass a shared Redis URL}"
+          status=0
+          bundle exec rspec-hopper report --min-examples 16 --timeout 90 --init-timeout 30 --inactive-timeout 30 --summary-out summary.json --failed-out failed.txt || status=$?
+          if [[ -f summary.json ]]; then cat summary.json; fi
+          test "$MATRIX_RESULT" = success
+          exit "$status"
