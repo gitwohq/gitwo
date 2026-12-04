@@ -17,18 +17,18 @@ import (
 // ACTRequest selects one workflow in a specific workspace.
 // Workflow execution is arbitrary code execution; Trusted must be explicit.
 type ACTRequest struct {
-	Workspace string
-	Workflow string
-	Event string
-	Job string
+	Workspace    string
+	Workflow     string
+	Event        string
+	Job          string
 	Architecture string
-	RunnerImage string
-	Trusted bool
+	RunnerImage  string
+	Trusted      bool
 }
 
 type ACTPlan struct {
 	Directory string
-	Args []string
+	Args      []string
 }
 
 type Result struct {
@@ -38,10 +38,10 @@ type Result struct {
 }
 
 type ACT struct {
-	Binary string
+	Binary       string
 	DockerBinary string
-	Stdout io.Writer
-	Stderr io.Writer
+	Stdout       io.Writer
+	Stderr       io.Writer
 }
 
 // BuildACTPlan performs filesystem validation without starting Docker or ACT.
@@ -110,8 +110,8 @@ func BuildACTPlan(req ACTRequest) (ACTPlan, error) {
 	args := []string{event, "-W", relative, "--container-architecture", arch,
 		"--container-daemon-socket", "-", "--pull=false",
 		"-P", "ubuntu-latest=" + image,
-		"--secret-file", os.DevNull, "--env-file", os.DevNull,
-		"--var-file", os.DevNull, "--input-file", os.DevNull,
+		"--secret-file", "", "--env-file", "",
+		"--var-file", "", "--input-file", "",
 		"--secret", "GITHUB_TOKEN="}
 	if req.Job != "" {
 		if strings.HasPrefix(req.Job, "-") || strings.ContainsAny(req.Job, " \t\r\n") {
