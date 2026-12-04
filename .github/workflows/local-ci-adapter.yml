@@ -7,6 +7,9 @@ on:
       - '.github/workflows/local-ci-adapter.yml'
       - 'go.mod'
       - 'go.sum'
+      - 'cmd/**'
+      - 'internal/wt/**'
+      - 'internal/shell/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d42e7907f1c05dea4649a540ae1b38a2289acdd4
+          ref: 7b9b74b97a32d971c2c97403327198f16c8a6cdf
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
