@@ -19,17 +19,11 @@ func TestConfig(t *testing.T) {
 
 	t.Run("LoadConfig_WhenNoConfigFile", func(t *testing.T) {
 		// Create a temporary directory outside of git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Change to temp directory (not a git repo)
-		originalDir, err := os.Getwd()
-		require.NoError(t, err)
-		defer os.Chdir(originalDir)
-
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
 		config, err := LoadConfig()
 		assert.NoError(t, err)
@@ -39,15 +33,13 @@ func TestConfig(t *testing.T) {
 
 	t.Run("LoadConfig_WithValidConfig", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create .gitwo directory and config file
@@ -68,15 +60,13 @@ func TestConfig(t *testing.T) {
 
 	t.Run("LoadConfig_WithInvalidYAML", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create .gitwo directory and invalid config file
@@ -97,15 +87,13 @@ func TestConfig(t *testing.T) {
 
 	t.Run("SaveConfig", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create config with auto_switch enabled
@@ -127,17 +115,11 @@ func TestConfig(t *testing.T) {
 
 	t.Run("SaveConfig_WhenNotInGitRepo", func(t *testing.T) {
 		// Create a temporary directory outside of git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Change to temp directory (not a git repo)
-		originalDir, err := os.Getwd()
-		require.NoError(t, err)
-		defer os.Chdir(originalDir)
-
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
 		config := &Config{AutoSwitch: true}
 		err = SaveConfig(config)

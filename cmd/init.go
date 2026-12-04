@@ -244,7 +244,7 @@ func handleShellWrapper(repoPath string) error {
 		}
 
 		// Validate shell type
-		validShells := []string{"bash", "zsh", "fish", "pwsh"}
+		validShells := []string{"bash", "zsh", "fish", "pwsh", "powershell"}
 		isValid := false
 		for _, valid := range validShells {
 			if shellType == valid {

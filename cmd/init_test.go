@@ -88,10 +88,14 @@ go 1.21`,
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			t.Setenv("PSModulePath", "")
+			t.Setenv("SHELL", "/bin/bash")
 			// Create temporary directory
-			tempDir, err := os.MkdirTemp("", "gitwo-init-test-*")
+			tempDir, err := os.MkdirTemp(t.TempDir(), "gitwo-init-test-*")
 			require.NoError(t, err)
-			defer os.RemoveAll(tempDir)
 
 			// Setup test files
 			for filename, content := range tt.setupFiles {
@@ -179,9 +183,8 @@ func TestInitCommandWithShellIntegration(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Create temporary directory
-			tempDir, err := os.MkdirTemp("", "gitwo-init-shell-test-*")
+			tempDir, err := os.MkdirTemp(t.TempDir(), "gitwo-init-shell-test-*")
 			require.NoError(t, err)
-			defer os.RemoveAll(tempDir)
 
 			// Setup basic Rails project
 			gemfilePath := filepath.Join(tempDir, "Gemfile")
@@ -248,14 +251,18 @@ func TestInitCommandValidation(t *testing.T) {
 			args:        []string{"--shell", "bash"},
 			expectError: false,
 		},
+		{
+			name:        "valid powershell name",
+			args:        []string{"--shell", "powershell"},
+			expectError: false,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Create temporary directory
-			tempDir, err := os.MkdirTemp("", "gitwo-init-validation-test-*")
+			tempDir, err := os.MkdirTemp(t.TempDir(), "gitwo-init-validation-test-*")
 			require.NoError(t, err)
-			defer os.RemoveAll(tempDir)
 
 			// Change to temp directory
 			originalDir, err := os.Getwd()
