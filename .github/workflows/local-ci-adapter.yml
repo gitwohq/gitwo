@@ -1,15 +1,16 @@
 name: Local CI adapter
 on:
   push:
-    branches: [feature/local-ci-act-adapter]
+    branches:
+      - feature/local-ci-cli
+      - main
+      - feature/local-ci-act-adapter
+  pull_request:
     paths:
+      - 'cmd/**'
       - 'internal/localci/**'
       - '.github/workflows/local-ci-adapter.yml'
-      - 'go.mod'
-      - 'go.sum'
-      - 'cmd/**'
-      - 'internal/wt/**'
-      - 'internal/shell/**'
+      - 'labs/local-ci/run-cli-acceptance.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +35,8 @@ jobs:
           files="$(gofmt -l internal/localci)"
           printf "%s\n" "$files"
           test -z "$files"
+      - name: Repeat CLI tests
+        run: go test -count=3 -shuffle=on ./cmd -run 'TestLocalCI|TestCurrentWorktree'
       - name: Adapter unit tests
         run: go test -v ./internal/localci
       - name: Full Go test suite
@@ -71,6 +74,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Build GitWO CLI
+        run: go build -o "$RUNNER_TEMP/gitwo" ./cmd/gitwo
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25.x'
@@ -85,3 +90,6 @@ jobs:
         env:
           GITWO_ACT_ACCEPTANCE: "1"
         run: go test -v -count=1 -timeout=12m ./internal/localci -run '^TestACTWorktreeAcceptance$'
+      - name: Run real CLI acceptance
+        shell: bash
+        run: bash labs/local-ci/run-cli-acceptance.sh "$RUNNER_TEMP/gitwo"
