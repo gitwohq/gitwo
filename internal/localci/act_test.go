@@ -58,6 +58,7 @@ func TestInvalidRequests(t *testing.T) {
 		{"bad event", func(r *ACTRequest) { r.Event = "--help" }},
 		{"bad job", func(r *ACTRequest) { r.Job = "--help" }},
 		{"bad architecture", func(r *ACTRequest) { r.Architecture = "windows/amd64" }},
+		{"negative max jobs", func(r *ACTRequest) { r.MaxJobs = -1 }},
 		{"bad image", func(r *ACTRequest) { r.RunnerImage = "foo=bar" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -149,5 +150,34 @@ func TestRunCancellation(t *testing.T) {
 	result, err := (ACT{Binary: fake}).Run(ctx, req)
 	if !errors.Is(err, context.DeadlineExceeded) || result.ExitCode != -1 || time.Since(start) > 7*time.Second {
 		t.Fatalf("cancellation: %+v %v", result, err)
+	}
+}
+
+func TestBuildACTPlanMaxJobs(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		max  int
+		want []string
+	}{
+		{"default", 0, nil},
+		{"serial", 1, []string{"--concurrent-jobs", "1"}},
+		{"four", 4, []string{"--concurrent-jobs", "4"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := fixture(t)
+			baseline, err := BuildACTPlan(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.MaxJobs = tc.max
+			plan, err := BuildACTPlan(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := append(baseline.Args, tc.want...)
+			if !reflect.DeepEqual(plan.Args, want) {
+				t.Fatalf("args=%v, want %v", plan.Args, want)
+			}
+		})
 	}
 }
