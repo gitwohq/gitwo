@@ -46,6 +46,7 @@ func currentWorktree(ctx context.Context) (string, error) {
 
 func newTestCommand(resolve func(context.Context) (string, error), run ciRunner) *cobra.Command {
 	var ci, trusted bool
+	var maxJobs int
 	var workflow, event, job, arch, image string
 	command := &cobra.Command{
 		Use:           "test --ci --workflow <file> --trust",
@@ -62,6 +63,9 @@ func newTestCommand(resolve func(context.Context) (string, error), run ciRunner)
 			}
 			if !trusted {
 				return errors.New("--trust is required: ACT runs repository workflow code and is not a sandbox")
+			}
+			if cmd.Flags().Changed("max-jobs") && maxJobs <= 0 {
+				return errors.New("--max-jobs must be a positive integer")
 			}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt)
 			defer stop()
@@ -81,6 +85,7 @@ func newTestCommand(resolve func(context.Context) (string, error), run ciRunner)
 				Architecture: arch,
 				RunnerImage:  image,
 				Trusted:      trusted,
+				MaxJobs:      maxJobs,
 			}
 			result, err := run(ctx, request, cmd.OutOrStdout(), cmd.ErrOrStderr())
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -99,6 +104,7 @@ func newTestCommand(resolve func(context.Context) (string, error), run ciRunner)
 		},
 	}
 	flags := command.Flags()
+	flags.IntVar(&maxJobs, "max-jobs", 0, "Maximum simultaneous ACT jobs (omitted: ACT default; does not change matrix size)")
 	flags.BoolVar(&ci, "ci", false, "Execute a GitHub Actions workflow using ACT")
 	flags.BoolVar(&trusted, "trust", false, "Acknowledge local execution of trusted repository code")
 	flags.StringVar(&workflow, "workflow", "", "Workflow filename or path under .github/workflows (required)")
