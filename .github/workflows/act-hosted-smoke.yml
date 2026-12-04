@@ -1,0 +1,38 @@
+name: ACT Linux smoke
+on:
+  push:
+    branches: [spike/local-ci-act]
+    paths:
+      - 'labs/local-ci/**'
+      - '.github/workflows/local-ci-spike.yml'
+      - '.github/workflows/act-hosted-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Install pinned ACT version
+        run: |
+          go install github.com/nektos/act@v0.2.89
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Run actual ACT positive and negative controls
+        env:
+          ACT_LOG_DIR: ${{ runner.temp }}/gitwo-act-logs
+        run: bash labs/local-ci/run-act-smoke.sh
+      - name: Retain diagnostic logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: act-smoke-${{ github.run_id }}
+          path: ${{ runner.temp }}/gitwo-act-logs
+          if-no-files-found: warn
