@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/local-ci-cli
+      - feature/local-ci-max-jobs
       - main
       - feature/local-ci-act-adapter
   pull_request:
@@ -11,6 +12,7 @@ on:
       - 'internal/localci/**'
       - '.github/workflows/local-ci-adapter.yml'
       - 'labs/local-ci/run-cli-acceptance.sh'
+      - 'labs/local-ci/run-max-jobs-acceptance.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -93,3 +95,6 @@ jobs:
       - name: Run real CLI acceptance
         shell: bash
         run: bash labs/local-ci/run-cli-acceptance.sh "$RUNNER_TEMP/gitwo"
+      - name: Verify actual matrix concurrency limits
+        shell: bash
+        run: bash labs/local-ci/run-max-jobs-acceptance.sh "$RUNNER_TEMP/gitwo"
