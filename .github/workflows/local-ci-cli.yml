@@ -1,8 +1,15 @@
 name: Local CI CLI
 on:
   push:
-    branches: [feature/local-ci-cli]
+    branches: [main, feature/local-ci-cli]
+    paths:
+      - 'cmd/**'
+      - 'internal/localci/**'
+      - '.github/workflows/local-ci-cli.yml'
+      - 'go.mod'
+      - 'go.sum'
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
     paths:
       - 'cmd/test.go'
       - 'cmd/test_test.go'
@@ -106,5 +113,13 @@ jobs:
             test "$(git status --porcelain)" = "$before"
             test -z "$(git -C "$fixture/repo" status --porcelain)"
           done
-          if "$bin" test --ci --workflow ci.yml; then exit 1; fi
+          if "$bin" test --ci --workflow ci.yml > "$fixture/untrusted.log" 2>&1; then exit 1; fi
+          grep -Fq -- '--trust is required' "$fixture/untrusted.log"
+          mkdir -p "$fixture/fake-bin"
+          printf '#!/bin/sh\nexit 7\n' > "$fixture/fake-bin/act"
+          chmod +x "$fixture/fake-bin/act"
+          status=0
+          PATH="$fixture/fake-bin:$PATH" DOCKER_HOST=unix:///unused.sock DOCKER_CONTEXT= "$bin" test --ci --workflow ci.yml --trust > "$fixture/status7.log" 2>&1 || status=$?
+          test "$status" -eq 7
+          grep -Fq 'ACT exited with status 7' "$fixture/status7.log"
           echo CLI_ACCEPTANCE_VERIFIED
