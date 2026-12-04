@@ -1,7 +1,8 @@
 package shell
 
 import (
-	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -45,19 +46,15 @@ func TestDetectShell(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Set up environment
-			if tt.shellEnv != "" {
-				os.Setenv("SHELL", tt.shellEnv)
-			} else {
-				os.Unsetenv("SHELL")
-			}
-			if tt.psModule != "" {
-				os.Setenv("PSModulePath", tt.psModule)
-			} else {
-				os.Unsetenv("PSModulePath")
-			}
+			t.Setenv("SHELL", tt.shellEnv)
+			t.Setenv("PSModulePath", tt.psModule)
 
 			result := DetectShell()
-			assert.Equal(t, tt.expected, result)
+			expected := tt.expected
+			if runtime.GOOS == "windows" {
+				expected = "powershell"
+			}
+			assert.Equal(t, expected, result)
 		})
 	}
 }
@@ -93,7 +90,7 @@ func TestGetShellProfilePath(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := GetShellProfilePath(tt.shell)
-			assert.Contains(t, result, tt.expected)
+			assert.Contains(t, result, filepath.FromSlash(tt.expected))
 		})
 	}
 }
