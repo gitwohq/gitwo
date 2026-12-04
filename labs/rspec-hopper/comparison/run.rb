@@ -9,12 +9,25 @@ require "rbconfig"
 REPEATS = Integer(ENV.fetch("BENCHMARK_REPEATS", "3"))
 abort "Expected 1-10 repetitions" unless (1..10).cover?(REPEATS)
 ENV.fetch("HOPPER_REDIS_URL")
+PROFILE = ENV["BENCHMARK_PROFILE"] == "1"
+PROFILE_SCRIPT = File.join(__dir__, "profile.py")
+abort "Profiling requires Linux /proc" if PROFILE && !File.directory?("/proc")
 CASES = [["plain", 1]] + [2, 4, 8].flat_map { |n| %w[parallel_filesize parallel_runtime hopper_file hopper_example].map { |mode| [mode, n] } }
 
 def measure(*args, env: {})
   start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  abort "Failed: #{args.join(' ')}" unless system(env, *args)
-  Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+  if PROFILE
+    Dir.mktmpdir("profile-") do |dir|
+      output = File.join(dir, "metrics.json")
+      abort "Failed: #{args.join(' ')}" unless system(env, "python3", PROFILE_SCRIPT, output, *args)
+      metrics = JSON.parse(File.read(output))
+      ($command_profiles ||= []) << metrics
+      metrics.fetch("elapsed_seconds")
+    end
+  else
+    abort "Failed: #{args.join(' ')}" unless system(env, *args)
+    Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+  end
 end
 
 def validate_rspec(paths, workers)
@@ -29,6 +42,7 @@ def validate_rspec(paths, workers)
 end
 
 def sample(mode, workers, specs, out, runtime_log)
+  $command_profiles = []
   Dir.mktmpdir("sample-", out) do |dir|
     if mode == "plain"
       report = File.join(dir, "plain.json")
@@ -54,7 +68,12 @@ def sample(mode, workers, specs, out, runtime_log)
       expected_units = unit == "file" ? 16 : 64
       abort "Invalid Hopper result" unless summary.fetch("verdict") == "passed" && summary.fetch("total_examples") == 64 && summary.fetch("finalized_count") == expected_units && summary.fetch("failed").empty? && summary.fetch("retry_counts").empty? && summary.fetch("reclaim_counts").empty?
     end
-    { mode: mode, workers: workers, execution_seconds: execution, report_seconds: reporting, total_seconds: execution + reporting }
+    result = { mode: mode, workers: workers, execution_seconds: execution, report_seconds: reporting, total_seconds: execution + reporting }
+    if PROFILE
+      result[:execution_profile] = $command_profiles.fetch(0)
+      result[:report_profile] = $command_profiles[1]
+    end
+    result
   end
 end
 
@@ -101,7 +120,7 @@ Dir.mktmpdir("gitwo-comparison-") do |root|
   # Normalize keys to the exact absolute paths passed to parallel_rspec.
   File.write(runtime_log, recorded.map { |file, _, seconds| "#{File.expand_path(file)}:#{seconds}\n" }.join)
   calibration_data = { elapsed_seconds: calibration_seconds, file_timings: recorded.map { |file, _, seconds| [File.basename(file), Float(seconds)] }.to_h }
-  CASES.each { |mode, n| sample(mode, n, specs, root, runtime_log) }
+  CASES.each { |mode, n| sample(mode, n, specs, root, runtime_log) } unless PROFILE
   REPEATS.times do |round|
     CASES.rotate(round).each do |mode, n|
       samples << sample(mode, n, specs, root, runtime_log).merge(round: round + 1)
@@ -115,6 +134,6 @@ results = CASES.map do |mode, workers|
   total = median(group.map { |s| s[:total_seconds] })
   { mode: mode, workers: workers, median_total_seconds: total, min_total_seconds: group.map { |s| s[:total_seconds] }.min, max_total_seconds: group.map { |s| s[:total_seconds] }.max, speedup_vs_plain: baseline / total }
 end
-data = { workload: "64 wait-bound examples across 16 equal-size files with skewed durations", repetitions: REPEATS, ruby: RUBY_DESCRIPTION, cpu_count: Etc.nprocessors, calibration: calibration_data, samples: samples, results: results }
-File.write("comparison-results.json", JSON.pretty_generate(data) + "\n")
+data = { workload: "64 wait-bound examples across 16 equal-size files with skewed durations", repetitions: REPEATS, ruby: RUBY_DESCRIPTION, cpu_count: Etc.nprocessors, profile: PROFILE, cpu_max: (File.read("/sys/fs/cgroup/cpu.max").strip if File.file?("/sys/fs/cgroup/cpu.max")), memory_max: (File.read("/sys/fs/cgroup/memory.max").strip if File.file?("/sys/fs/cgroup/memory.max")), calibration: calibration_data, samples: samples, results: results }
+File.write(PROFILE ? "comparison-profile.json" : "comparison-results.json", JSON.pretty_generate(data) + "\n")
 puts JSON.pretty_generate(data)
