@@ -49,6 +49,7 @@ jobs:
     if: ${{ always() }}
     env:
       MATRIX_RESULT: ${{ needs.worker.result }}
+      INJECT_FAILURE: ${{ inputs.inject_failure }}
     defaults:
       run:
         working-directory: labs/rspec-hopper
@@ -68,6 +69,17 @@ jobs:
           : "${HOPPER_REDIS_URL:?Pass a shared Redis URL}"
           status=0
           bundle exec rspec-hopper report --min-examples 16 --timeout 90 --init-timeout 30 --inactive-timeout 30 --summary-out summary.json --failed-out failed.txt || status=$?
-          if [[ -f summary.json ]]; then cat summary.json; fi
+          cat summary.json
           test "$MATRIX_RESULT" = success
+          ruby -rjson -e '
+            s = JSON.parse(File.read("summary.json"))
+            negative = ENV.fetch("INJECT_FAILURE") == "true"
+            expected = negative ? 1 : 0
+            abort "Wrong exit code" unless ARGV[0].to_i == expected && s.fetch("exit_code") == expected
+            abort "Wrong verdict" unless s.fetch("verdict") == (negative ? "failed" : "passed")
+            abort "Incomplete execution" unless s.fetch("total_examples") == 16 && s.fetch("finalized_count") == 16
+            abort "Wrong failures" unless s.fetch("failed").size == expected
+            abort "Expected multiple executing workers" unless s.fetch("workers").size >= 2
+            puts "HOPPER_MATRIX_VERIFIED verdict=#{s.fetch("verdict")} finalized=16 failures=#{expected}"
+          ' "$status"
           exit "$status"
