@@ -120,3 +120,10 @@ Comparison run 1 uses a different synthetic fixture: 16 equal-sized files with s
 Hopper file mode saves 33.9% versus filesize grouping at four workers; example mode saves 18.0% at eight. These are observations for this particular deliberately skewed workload, not general claims against parallel_tests. Historical runtime grouping remains untested. File versus example granularity has different context-hook semantics and overhead. All comparisons exclude dependency and Redis startup, and use independent hosted runs rather than a controlled local Mac.
 
 Next: profile aggregate process CPU time and memory, record effective CPU quotas, compare runtime-based static grouping, and validate the ACT matrix on macOS. Do not select a default worker count or runner for GitWO based on these results alone.
+
+
+## Runtime-aware comparison and resource profiling
+
+The comparison now includes parallel_tests runtime grouping (2/4/8 workers) as well as filesize grouping and both Hopper unit types. An independent serial calibration run uses the upstream RuntimeLogger, validates all 64 examples and all 16 file timings, and freezes the resulting runtime log before warmups or measurements. Missing historical timings are forbidden. Calibration cost is reported separately and excluded from the timed comparisons.
+
+Linux resource profiling is a separate one-sample-per-configuration pass without warmups. It records cumulative user/system CPU time from wait4 (including waited descendants), sampled peak summed process-group RSS at nominal 50 ms intervals, sample count, and cgroup v2 CPU/memory limits where available. The Hopper report is profiled separately. Summed RSS can double count shared memory, may miss short-lived peaks and excludes Redis; it is not PSS, cgroup memory peak, or a complete system footprint. Profiling perturbs elapsed time, so do not combine these results with uninstrumented timing medians. Both outputs are uploaded as artifacts. Validation pending.
