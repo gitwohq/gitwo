@@ -88,6 +88,11 @@ go 1.21`,
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			t.Setenv("PSModulePath", "")
+			t.Setenv("SHELL", "/bin/bash")
 			// Create temporary directory
 			tempDir, err := os.MkdirTemp(t.TempDir(), "gitwo-init-test-*")
 			require.NoError(t, err)
@@ -244,6 +249,11 @@ func TestInitCommandValidation(t *testing.T) {
 		{
 			name:        "valid shell type",
 			args:        []string{"--shell", "bash"},
+			expectError: false,
+		},
+		{
+			name:        "valid powershell name",
+			args:        []string{"--shell", "powershell"},
 			expectError: false,
 		},
 	}
