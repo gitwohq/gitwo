@@ -126,4 +126,34 @@ Next: profile aggregate process CPU time and memory, record effective CPU quotas
 
 The comparison now includes parallel_tests runtime grouping (2/4/8 workers) as well as filesize grouping and both Hopper unit types. An independent serial calibration run uses the upstream RuntimeLogger, validates all 64 examples and all 16 file timings, and freezes the resulting runtime log before warmups or measurements. Missing historical timings are forbidden. Calibration cost is reported separately and excluded from the timed comparisons.
 
-Linux resource profiling is a separate one-sample-per-configuration pass without warmups. It records cumulative user/system CPU time from wait4 (including waited descendants), sampled peak summed process-group RSS at nominal 50 ms intervals, sample count, and cgroup v2 CPU/memory limits where available. The Hopper report is profiled separately. Summed RSS can double count shared memory, may miss short-lived peaks and excludes Redis; it is not PSS, cgroup memory peak, or a complete system footprint. Profiling perturbs elapsed time, so do not combine these results with uninstrumented timing medians. Both outputs are uploaded as artifacts. Validation pending.
+Linux resource profiling is a separate one-sample-per-configuration pass without warmups. It records cumulative user/system CPU time from wait4 (including waited descendants), sampled peak summed process-group RSS at nominal 50 ms intervals, sample count, and cgroup v2 CPU/memory limits where available. The Hopper report is profiled separately. Summed RSS can double count shared memory, may miss short-lived peaks and excludes Redis; it is not PSS, cgroup memory peak, or a complete system footprint. Profiling perturbs elapsed time, so do not combine these results with uninstrumented timing medians. Both outputs were uploaded as artifacts and the controls passed in comparison run 5.
+
+
+### Runtime-aware comparison results
+
+[Comparison run 5](https://github.com/gitwohq/gitwo/actions/runs/47232449083), Linux, 4 reported logical CPUs, 3 timing repetitions and a separate single resource sample per configuration. Plain RSpec median: 6.683 s. Independent timing calibration: 6.787 s.
+
+| Workers | parallel_tests filesize | parallel_tests runtime | Hopper file | Hopper example |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 5.474 s | 3.727 s | 5.170 s | 4.203 s |
+| 4 | 5.164 s | 2.255 s | 3.401 s | 3.423 s |
+| 8 | 3.352 s | 2.238 s | 3.011 s | 2.650 s |
+
+Runtime grouping wins at all three worker counts on this stable synthetic workload. With historical timings available, four workers already deliver nearly all the measured benefit of eight. Without historical timings, Hopper remains competitive against filesize grouping. Historical calibration is excluded from the medians; cold-start economics differ.
+
+At four workers, execution-only sampled summed RSS was 203.8 MiB for parallel_tests runtime, 234.7 MiB for Hopper file and 237.4 MiB for Hopper example. Execution CPU time was 1.933 s, 0.701 s and 0.753 s respectively; Hopper report added 0.305 s and 0.306 s CPU time. These are single instrumented observations, not timing medians or total system resource costs. Redis is excluded, shared pages can be counted more than once, and cgroup limits were unavailable (null). Do not infer effective CPU quota from the reported logical CPU count.
+
+Raw samples: [timing](results/hosted-comparison-run-5-timing.json), [profile](results/hosted-comparison-run-5-profile.json).
+
+### ACT end-to-end evidence
+
+[ACT Linux smoke run 3](https://github.com/gitwohq/gitwo/actions/runs/47233155088) confirmed the standalone matrix and the Hopper matrix using an isolated Docker network and shared Redis:
+
+- Positive: ACT exit 0, passed, 16/16 finalized, 0 failures, 3 distinct executing matrix workers.
+- Negative: ACT exit 1, failed, 16/16 finalized, 1 failure, 4 distinct executing matrix workers.
+
+Four matrix jobs are configured, but the positive case does not require each job to execute an example. This is Linux evidence, not macOS/OrbStack evidence. Run `bash labs/local-ci/run-act-smoke.sh` and `bash labs/local-ci/run-act-hopper.sh` from the trusted checkout on macOS to validate that environment.
+
+### Provisional GitWO direction
+
+Keep ACT as an optional local CI execution backend. Keep test scheduling separate: honor the project's configured runner, with opt-in Hopper or parallel_tests rather than imposing Redis or a worker count on every workspace. Do not infer that a matrix size is the same as a test-process count. Preserve an authoritative aggregate verdict and isolate owned resources. The next implementation milestone is a minimal ACT adapter with process/exit-code, cancellation, workflow selection and workspace isolation tests, followed by local macOS acceptance. No core CLI changes have been made in this spike.
