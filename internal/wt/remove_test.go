@@ -23,7 +23,8 @@ func TestRemove(t *testing.T) {
 			worktree: "../test-worktree",
 			setup: func() string {
 				// Create a temporary git repo with worktree
-				tmpDir := t.TempDir()
+				tmpDir := filepath.Join(t.TempDir(), "repo")
+				require.NoError(t, os.Mkdir(tmpDir, 0755))
 				cmd := exec.Command("git", "init")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
@@ -36,7 +37,7 @@ func TestRemove(t *testing.T) {
 
 				cmd = exec.Command("git", "commit", "-m", "Initial commit")
 				cmd.Dir = tmpDir
-				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com")
+				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com", "GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com")
 				require.NoError(t, cmd.Run())
 
 				// Create a worktree
@@ -66,7 +67,8 @@ func TestRemove(t *testing.T) {
 			worktree: "test-worktree",
 			setup: func() string {
 				// Create a temporary git repo with worktree
-				tmpDir := t.TempDir()
+				tmpDir := filepath.Join(t.TempDir(), "repo")
+				require.NoError(t, os.Mkdir(tmpDir, 0755))
 				cmd := exec.Command("git", "init")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
@@ -79,7 +81,7 @@ func TestRemove(t *testing.T) {
 
 				cmd = exec.Command("git", "commit", "-m", "Initial commit")
 				cmd.Dir = tmpDir
-				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com")
+				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com", "GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com")
 				require.NoError(t, cmd.Run())
 
 				// Create a worktree
@@ -101,7 +103,8 @@ func TestRemove(t *testing.T) {
 			name:     "should fail when worktree doesn't exist",
 			worktree: "non-existent-worktree",
 			setup: func() string {
-				tmpDir := t.TempDir()
+				tmpDir := filepath.Join(t.TempDir(), "repo")
+				require.NoError(t, os.Mkdir(tmpDir, 0755))
 				cmd := exec.Command("git", "init")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
