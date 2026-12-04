@@ -21,7 +21,7 @@ func TestRepoRoot(t *testing.T) {
 				// Create a temporary git repo
 				tmpDir := t.TempDir()
 				// Initialize git repo properly using git init
-				cmd := exec.Command("git", "init")
+				cmd := exec.Command("git", "init", "-b", "main")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 				return tmpDir
