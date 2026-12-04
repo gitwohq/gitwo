@@ -26,8 +26,7 @@ func TestConfig(t *testing.T) {
 		// Change to temp directory (not a git repo)
 		originalDir, err := os.Getwd()
 		require.NoError(t, err)
-		defer os.Chdir(originalDir)
-
+		defer func() { require.NoError(t, os.Chdir(originalDir)) }()
 		err = os.Chdir(tmpDir)
 		require.NoError(t, err)
 
@@ -44,6 +43,9 @@ func TestConfig(t *testing.T) {
 		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
+		originalDir, err := os.Getwd()
+		require.NoError(t, err)
+		defer func() { require.NoError(t, os.Chdir(originalDir)) }()
 		err = os.Chdir(tmpDir)
 		require.NoError(t, err)
 
@@ -73,6 +75,9 @@ func TestConfig(t *testing.T) {
 		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
+		originalDir, err := os.Getwd()
+		require.NoError(t, err)
+		defer func() { require.NoError(t, os.Chdir(originalDir)) }()
 		err = os.Chdir(tmpDir)
 		require.NoError(t, err)
 
@@ -102,6 +107,9 @@ func TestConfig(t *testing.T) {
 		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
+		originalDir, err := os.Getwd()
+		require.NoError(t, err)
+		defer func() { require.NoError(t, os.Chdir(originalDir)) }()
 		err = os.Chdir(tmpDir)
 		require.NoError(t, err)
 
@@ -134,8 +142,7 @@ func TestConfig(t *testing.T) {
 		// Change to temp directory (not a git repo)
 		originalDir, err := os.Getwd()
 		require.NoError(t, err)
-		defer os.Chdir(originalDir)
-
+		defer func() { require.NoError(t, os.Chdir(originalDir)) }()
 		err = os.Chdir(tmpDir)
 		require.NoError(t, err)
 
