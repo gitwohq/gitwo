@@ -5,6 +5,9 @@ on:
     paths:
       - 'labs/local-ci/**'
       - '.github/workflows/local-ci-spike.yml'
+      - '.github/workflows/hopper-spike.yml'
+      - 'labs/rspec-hopper/spec/**'
+      - 'labs/rspec-hopper/Gemfile'
       - '.github/workflows/act-hosted-smoke.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +32,10 @@ jobs:
         env:
           ACT_LOG_DIR: ${{ runner.temp }}/gitwo-act-logs
         run: bash labs/local-ci/run-act-smoke.sh
+      - name: Run Hopper through ACT with shared Redis
+        env:
+          ACT_LOG_DIR: ${{ runner.temp }}/gitwo-act-logs
+        run: bash labs/local-ci/run-act-hopper.sh
       - name: Retain diagnostic logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
