@@ -26,7 +26,8 @@ func TestAdd(t *testing.T) {
 			startPoint: "HEAD",
 			setup: func() string {
 				// Create a temporary git repo with a commit
-				tmpDir := t.TempDir()
+				tmpDir := filepath.Join(t.TempDir(), "repo")
+				require.NoError(t, os.Mkdir(tmpDir, 0755))
 				cmd := exec.Command("git", "init")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
@@ -39,7 +40,7 @@ func TestAdd(t *testing.T) {
 
 				cmd = exec.Command("git", "commit", "-m", "Initial commit")
 				cmd.Dir = tmpDir
-				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com")
+				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com", "GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com")
 				require.NoError(t, cmd.Run())
 
 				return tmpDir
@@ -62,7 +63,8 @@ func TestAdd(t *testing.T) {
 			branch:     "",
 			startPoint: "HEAD",
 			setup: func() string {
-				tmpDir := t.TempDir()
+				tmpDir := filepath.Join(t.TempDir(), "repo")
+				require.NoError(t, os.Mkdir(tmpDir, 0755))
 				cmd := exec.Command("git", "init")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
