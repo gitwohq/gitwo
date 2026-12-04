@@ -1,16 +1,10 @@
 name: Local CI adapter
 on:
   push:
-    branches: [main, feature/local-ci-cli, feature/local-ci-act-adapter]
-    paths:
-      - 'internal/localci/**'
-      - '.github/workflows/local-ci-adapter.yml'
-      - 'go.mod'
-      - 'go.sum'
-      - 'cmd/**'
-      - 'internal/wt/**'
-      - 'internal/shell/**'
-      - 'labs/local-ci/run-cli-acceptance.sh'
+    branches:
+      - feature/local-ci-cli
+      - main
+      - feature/local-ci-act-adapter
   pull_request:
     paths:
       - 'cmd/**'
