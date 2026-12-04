@@ -38,8 +38,16 @@ jobs:
           HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
           BENCHMARK_REPEATS: "3"
         run: bundle exec ruby run.rb
+      - name: Profile scheduler CPU and memory separately
+        env:
+          HOPPER_REDIS_URL: redis://127.0.0.1:${{ job.services.redis.ports[6379] }}/0
+          BENCHMARK_REPEATS: "1"
+          BENCHMARK_PROFILE: "1"
+        run: bundle exec ruby run.rb
       - uses: actions/upload-artifact@v4
         with:
           name: hopper-comparison-${{ github.run_id }}-${{ github.run_attempt }}
-          path: labs/rspec-hopper/comparison/comparison-results.json
+          path: |
+            labs/rspec-hopper/comparison/comparison-results.json
+            labs/rspec-hopper/comparison/comparison-profile.json
           if-no-files-found: error
