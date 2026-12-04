@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -54,8 +54,8 @@ func TestShellInitCommand(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// Set up environment
 			if tt.shellEnv != "" {
-				os.Setenv("SHELL", tt.shellEnv)
-				defer os.Unsetenv("SHELL")
+				t.Setenv("SHELL", tt.shellEnv)
+				t.Setenv("PSModulePath", "")
 			}
 
 			// Test the shell wrapper generation directly
@@ -69,7 +69,11 @@ func TestShellInitCommand(t *testing.T) {
 			wrapper := shell.GenerateWrapper(shellType)
 
 			// Assertions
-			assert.Contains(t, wrapper, tt.expected)
+			expected := tt.expected
+			if runtime.GOOS == "windows" && len(tt.args) == 0 {
+				expected = "function gitwo"
+			}
+			assert.Contains(t, wrapper, expected)
 			// Check for appropriate GITWO_WRAPPER syntax based on shell
 			if strings.Contains(shellType, "fish") {
 				assert.Contains(t, wrapper, "GITWO_WRAPPER 1")
