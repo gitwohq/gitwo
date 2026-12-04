@@ -54,6 +54,9 @@ func TestLocalCICommandRejectsImplicitExecution(t *testing.T) {
 		{"--ci", "--trust"},
 		{"--ci", "--workflow", "ci.yml"},
 		{"--ci", "--workflow", "ci.yml", "--trust", "--workers", "4"},
+		{"--ci", "--workflow", "ci.yml", "--trust", "--max-jobs", "0"},
+		{"--ci", "--workflow", "ci.yml", "--trust", "--max-jobs", "-1"},
+		{"--ci", "--workflow", "ci.yml", "--trust", "--max-jobs", "many"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			command := newTestCommand(
@@ -124,5 +127,38 @@ func TestCurrentWorktreeFromSubdirectory(t *testing.T) {
 	actualInfo, err := os.Stat(got)
 	if err != nil || !os.SameFile(expectedInfo, actualInfo) {
 		t.Fatalf("resolved %q instead of %q: %v", got, root, err)
+	}
+}
+
+func TestLocalCIMaxJobs(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want int
+	}{
+		{"default", nil, 0},
+		{"serial", []string{"--max-jobs", "1"}, 1},
+		{"four", []string{"--max-jobs", "4"}, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			command := newTestCommand(
+				func(context.Context) (string, error) { return t.TempDir(), nil },
+				func(_ context.Context, req localci.ACTRequest, _, _ io.Writer) (localci.Result, error) {
+					calls++
+					if req.MaxJobs != tc.want {
+						t.Fatalf("MaxJobs=%d, want %d", req.MaxJobs, tc.want)
+					}
+					return localci.Result{}, nil
+				},
+			)
+			command.SetArgs(append([]string{"--ci", "--workflow", "ci.yml", "--trust"}, tc.args...))
+			if err := command.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			if calls != 1 {
+				t.Fatalf("runner invoked %d times", calls)
+			}
+		})
 	}
 }
