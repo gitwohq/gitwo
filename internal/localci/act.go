@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -24,6 +25,8 @@ type ACTRequest struct {
 	Architecture string
 	RunnerImage  string
 	Trusted      bool
+	// MaxJobs caps simultaneous ACT jobs. Zero preserves ACT defaults.
+	MaxJobs int
 }
 
 type ACTPlan struct {
@@ -113,6 +116,12 @@ func BuildACTPlan(req ACTRequest) (ACTPlan, error) {
 		"--secret-file", "", "--env-file", "",
 		"--var-file", "", "--input-file", "",
 		"--secret", "GITHUB_TOKEN="}
+	if req.MaxJobs < 0 {
+		return ACTPlan{}, errors.New("max jobs must be positive when specified")
+	}
+	if req.MaxJobs > 0 {
+		args = append(args, "--concurrent-jobs", strconv.Itoa(req.MaxJobs))
+	}
 	if req.Job != "" {
 		if strings.HasPrefix(req.Job, "-") || strings.ContainsAny(req.Job, " \t\r\n") {
 			return ACTPlan{}, errors.New("invalid job ID")
