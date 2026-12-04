@@ -1,0 +1,26 @@
+name: Go test isolation
+on:
+  push:
+    branches: [fix/go-test-isolation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Full Go suite
+        run: go test -count=1 ./...
+      - name: Repeat and shuffle affected packages
+        run: go test -count=3 -shuffle=on ./cmd ./internal/wt

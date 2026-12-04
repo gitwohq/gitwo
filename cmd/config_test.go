@@ -13,15 +13,13 @@ import (
 func TestConfigCommand(t *testing.T) {
 	t.Run("should_show_default_config", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Run config show command
@@ -32,15 +30,13 @@ func TestConfigCommand(t *testing.T) {
 
 	t.Run("should_set_auto_switch_true", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Set auto-switch to true
@@ -60,15 +56,13 @@ func TestConfigCommand(t *testing.T) {
 
 	t.Run("should_set_auto_switch_false", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Set auto-switch to false
@@ -88,15 +82,13 @@ func TestConfigCommand(t *testing.T) {
 
 	t.Run("should_accept_various_boolean_values", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		testCases := []struct {
@@ -129,15 +121,13 @@ func TestConfigCommand(t *testing.T) {
 
 	t.Run("should_reject_invalid_boolean_value", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Try to set invalid value
@@ -149,17 +139,11 @@ func TestConfigCommand(t *testing.T) {
 
 	t.Run("should_fail_when_not_in_git_repo", func(t *testing.T) {
 		// Create a temporary directory outside of git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-config-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-config-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Change to temp directory (not a git repo)
-		originalDir, err := os.Getwd()
-		require.NoError(t, err)
-		defer os.Chdir(originalDir)
-
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
 		// Try to set config
 		rootCmd.SetArgs([]string{"config", "auto-switch", "true"})

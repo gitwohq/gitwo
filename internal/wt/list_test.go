@@ -22,7 +22,7 @@ func TestList(t *testing.T) {
 			setup: func() string {
 				// Create a temporary git repo with worktrees
 				tmpDir := t.TempDir()
-				cmd := exec.Command("git", "init")
+				cmd := exec.Command("git", "init", "-b", "main")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 
@@ -32,7 +32,7 @@ func TestList(t *testing.T) {
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 
-				cmd = exec.Command("git", "commit", "-m", "Initial commit")
+				cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 				cmd.Dir = tmpDir
 				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com")
 				require.NoError(t, cmd.Run())
@@ -116,7 +116,7 @@ func TestWorktreeItem_String(t *testing.T) {
 func TestList_EmptyRepo(t *testing.T) {
 	// Test listing in a repo with no worktrees
 	tmpDir := t.TempDir()
-	cmd := exec.Command("git", "init")
+	cmd := exec.Command("git", "init", "-b", "main")
 	cmd.Dir = tmpDir
 	require.NoError(t, cmd.Run())
 

@@ -27,7 +27,7 @@ func TestAdd(t *testing.T) {
 			setup: func() string {
 				// Create a temporary git repo with a commit
 				tmpDir := t.TempDir()
-				cmd := exec.Command("git", "init")
+				cmd := exec.Command("git", "init", "-b", "main")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 
@@ -37,7 +37,7 @@ func TestAdd(t *testing.T) {
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 
-				cmd = exec.Command("git", "commit", "-m", "Initial commit")
+				cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 				cmd.Dir = tmpDir
 				cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com")
 				require.NoError(t, cmd.Run())
@@ -63,7 +63,7 @@ func TestAdd(t *testing.T) {
 			startPoint: "HEAD",
 			setup: func() string {
 				tmpDir := t.TempDir()
-				cmd := exec.Command("git", "init")
+				cmd := exec.Command("git", "init", "-b", "main")
 				cmd.Dir = tmpDir
 				require.NoError(t, cmd.Run())
 				return tmpDir
@@ -148,15 +148,13 @@ func TestAdd_Validation(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Create a temporary git repo for validation tests
-			tmpDir, err := os.MkdirTemp("", "gitwo-validation-test")
+			tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-validation-test")
 			require.NoError(t, err)
-			defer os.RemoveAll(tmpDir)
 
 			// Initialize git repo
-			err = os.Chdir(tmpDir)
-			require.NoError(t, err)
+			t.Chdir(tmpDir)
 
-			cmd := exec.Command("git", "init")
+			cmd := exec.Command("git", "init", "-b", "main")
 			require.NoError(t, cmd.Run())
 
 			// Create initial commit
@@ -166,7 +164,7 @@ func TestAdd_Validation(t *testing.T) {
 			cmd = exec.Command("git", "add", "README.md")
 			require.NoError(t, cmd.Run())
 
-			cmd = exec.Command("git", "commit", "-m", "Initial commit")
+			cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 			require.NoError(t, cmd.Run())
 
 			_, err = Add(tt.path, tt.branch, tt.startPoint)

@@ -13,15 +13,13 @@ import (
 func TestAddWithConfig(t *testing.T) {
 	t.Run("should_create_worktree_with_auto_switch_enabled", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create initial commit
@@ -31,7 +29,7 @@ func TestAddWithConfig(t *testing.T) {
 		cmd = exec.Command("git", "add", "README.md")
 		require.NoError(t, cmd.Run())
 
-		cmd = exec.Command("git", "commit", "-m", "Initial commit")
+		cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 		require.NoError(t, cmd.Run())
 
 		// Test with auto-switch enabled
@@ -51,15 +49,13 @@ func TestAddWithConfig(t *testing.T) {
 
 	t.Run("should_create_worktree_with_auto_switch_disabled", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create initial commit
@@ -69,7 +65,7 @@ func TestAddWithConfig(t *testing.T) {
 		cmd = exec.Command("git", "add", "README.md")
 		require.NoError(t, cmd.Run())
 
-		cmd = exec.Command("git", "commit", "-m", "Initial commit")
+		cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 		require.NoError(t, cmd.Run())
 
 		// Test with auto-switch disabled
@@ -89,15 +85,13 @@ func TestAddWithConfig(t *testing.T) {
 
 	t.Run("should_create_worktree_with_nil_config", func(t *testing.T) {
 		// Create a temporary git repo
-		tmpDir, err := os.MkdirTemp("", "gitwo-test")
+		tmpDir, err := os.MkdirTemp(t.TempDir(), "gitwo-test")
 		require.NoError(t, err)
-		defer os.RemoveAll(tmpDir)
 
 		// Initialize git repo
-		err = os.Chdir(tmpDir)
-		require.NoError(t, err)
+		t.Chdir(tmpDir)
 
-		cmd := exec.Command("git", "init")
+		cmd := exec.Command("git", "init", "-b", "main")
 		require.NoError(t, cmd.Run())
 
 		// Create initial commit
@@ -107,7 +101,7 @@ func TestAddWithConfig(t *testing.T) {
 		cmd = exec.Command("git", "add", "README.md")
 		require.NoError(t, cmd.Run())
 
-		cmd = exec.Command("git", "commit", "-m", "Initial commit")
+		cmd = exec.Command("git", "-c", "user.name=GitWO Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "Initial commit")
 		require.NoError(t, cmd.Run())
 
 		// Test with nil config (should behave like auto-switch disabled)
