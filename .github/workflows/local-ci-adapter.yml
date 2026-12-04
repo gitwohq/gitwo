@@ -1,0 +1,34 @@
+name: Local CI adapter
+on:
+  push:
+    branches: [feature/local-ci-act-adapter]
+    paths:
+      - 'internal/localci/**'
+      - '.github/workflows/local-ci-adapter.yml'
+      - 'go.mod'
+      - 'go.sum'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check adapter formatting
+        shell: bash
+        run: test -z "$(gofmt -l internal/localci)"
+      - name: Adapter unit tests
+        run: go test -v ./internal/localci
+      - name: Full Go test suite
+        run: go test ./...
